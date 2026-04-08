@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="activity_levels">
+        <item>Малоподвижный</item>
+        <item>Легкая активность</item>
+        <item>Умеренная активность</item>
+        <item>Высокая активность</item>
+    </string-array>
+</resources>

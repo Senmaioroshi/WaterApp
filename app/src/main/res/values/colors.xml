@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="pink_primary">#FF7EB9</color>
+    <color name="pink_light">#FFF0F6</color>
+    <color name="pink_accent">#FF4D94</color>
+    <color name="pink_bg">#FFF9FB</color>
+    <color name="white">#FFFFFF</color>
+    <color name="text_dark">#2D3436</color>
+    <color name="text_gray">#B2BEC3</color>
+</resources>
