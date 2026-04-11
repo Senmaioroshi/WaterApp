@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 import java.util.Calendar;
 import java.util.concurrent.Executor;
@@ -27,7 +28,8 @@ public class MainActivity extends AppCompatActivity {
 
     private AppDatabase db;
     private WaterAdapter adapter;
-    private TextView tvGoalDisplay;
+    private TextView tvGoalDisplay, tvPercent, tvEmpty;
+    private LinearProgressIndicator progressIndicator;
     private SharedPreferences prefs;
     private final Executor executor = Executors.newSingleThreadExecutor();
     
@@ -45,16 +47,19 @@ public class MainActivity extends AppCompatActivity {
         dailyGoal = prefs.getInt("daily_goal", 2000);
 
         tvGoalDisplay = findViewById(R.id.tv_goal_display);
+        tvPercent = findViewById(R.id.tv_percent);
+        tvEmpty = findViewById(R.id.tv_empty_main);
+        progressIndicator = findViewById(R.id.progress_indicator);
         
+        setupQuickAddCards();
+
         RecyclerView rvHistory = findViewById(R.id.rv_history);
         rvHistory.setLayoutManager(new LinearLayoutManager(this));
         adapter = new WaterAdapter();
-        adapter.setShowDate(false); // Отключаем дату для главного экрана
+        adapter.setShowDate(false);
         
         adapter.setOnDeleteClickListener(intake -> {
-            executor.execute(() -> {
-                db.waterIntakeDao().delete(intake);
-            });
+            executor.execute(() -> db.waterIntakeDao().delete(intake));
         });
         
         rvHistory.setAdapter(adapter);
@@ -64,23 +69,18 @@ public class MainActivity extends AppCompatActivity {
             if (intakes != null) {
                 adapter.setIntakes(intakes);
                 calculateCurrentTotal(intakes);
+                tvEmpty.setVisibility(intakes.isEmpty() ? View.VISIBLE : View.GONE);
             }
         });
 
-        findViewById(R.id.card_125).setOnClickListener(v -> addWater(125));
-        findViewById(R.id.card_250).setOnClickListener(v -> addWater(250));
-        findViewById(R.id.card_500).setOnClickListener(v -> addWater(500));
         findViewById(R.id.btn_calc_goal).setOnClickListener(v -> showCalculateGoalDialog());
 
         SwitchMaterial switchReminders = findViewById(R.id.switch_reminders_main);
         switchReminders.setChecked(prefs.getBoolean("reminders_enabled", false));
         switchReminders.setOnCheckedChangeListener((buttonView, isChecked) -> {
             prefs.edit().putBoolean("reminders_enabled", isChecked).apply();
-            if (isChecked) {
-                scheduleReminders();
-            } else {
-                cancelReminders();
-            }
+            if (isChecked) scheduleReminders();
+            else cancelReminders();
         });
 
         BottomNavigationView nav = findViewById(R.id.bottom_navigation);
@@ -93,10 +93,24 @@ public class MainActivity extends AppCompatActivity {
             }
             return id == R.id.nav_main;
         });
+    }
 
-        if (prefs.getBoolean("reminders_enabled", false)) {
-            scheduleReminders();
-        }
+    private void setupQuickAddCards() {
+        setupCard(R.id.card_125_inc, "💧", "125 мл", 125);
+        setupCard(R.id.card_250_inc, "🌸", "250 мл", 250);
+        setupCard(R.id.card_500_inc, "✨", "500 мл", 500);
+        
+        View customCard = findViewById(R.id.card_custom_inc);
+        ((TextView) customCard.findViewById(R.id.tv_card_icon)).setText("➕");
+        ((TextView) customCard.findViewById(R.id.tv_card_amount)).setText("Свой");
+        customCard.findViewById(R.id.card_container).setOnClickListener(v -> showCustomWaterDialog());
+    }
+
+    private void setupCard(int resId, String icon, String label, int amount) {
+        View card = findViewById(resId);
+        ((TextView) card.findViewById(R.id.tv_card_icon)).setText(icon);
+        ((TextView) card.findViewById(R.id.tv_card_amount)).setText(label);
+        card.findViewById(R.id.card_container).setOnClickListener(v -> addWater(amount));
     }
 
     private void calculateCurrentTotal(java.util.List<WaterIntake> intakes) {
@@ -104,17 +118,34 @@ public class MainActivity extends AppCompatActivity {
         for (WaterIntake intake : intakes) {
             currentDayTotal += intake.amountMl;
         }
-        updateGoalText();
+        updateGoalUI();
     }
 
-    private void updateGoalText() {
+    private void updateGoalUI() {
         tvGoalDisplay.setText(currentDayTotal + " / " + dailyGoal + " мл");
+        int progress = (int) ((currentDayTotal * 100.0) / dailyGoal);
+        tvPercent.setText(progress + "%");
+        progressIndicator.setProgress(Math.min(progress, 100), true);
     }
 
     private void addWater(int amount) {
         executor.execute(() -> {
             db.waterIntakeDao().insert(new WaterIntake(amount, System.currentTimeMillis()));
         });
+    }
+
+    private void showCustomWaterDialog() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        View view = LayoutInflater.from(this).inflate(R.layout.dialog_custom_water, null);
+        EditText etAmount = view.findViewById(R.id.et_custom_amount);
+        
+        builder.setView(view)
+            .setPositiveButton("Добавить", (dialog, which) -> {
+                String val = etAmount.getText().toString();
+                if (!val.isEmpty()) addWater(Integer.parseInt(val));
+            })
+            .setNegativeButton("Отмена", null)
+            .show();
     }
 
     private long getStartOfDay() {
@@ -141,28 +172,21 @@ public class MainActivity extends AppCompatActivity {
     private void showCalculateGoalDialog() {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         View view = LayoutInflater.from(this).inflate(R.layout.dialog_calculate_goal, null);
-        
         EditText etWeight = view.findViewById(R.id.et_weight);
         RadioButton rbMale = view.findViewById(R.id.rb_male);
         Spinner spinnerActivity = view.findViewById(R.id.spinner_activity);
 
-        builder.setView(view);
-        builder.setPositiveButton("Рассчитать", (dialog, which) -> {
-            String weightStr = etWeight.getText().toString();
-            if (weightStr.isEmpty()) return;
-
-            float weight = Float.parseFloat(weightStr);
-            boolean isMale = rbMale.isChecked();
-            int activityIndex = spinnerActivity.getSelectedItemPosition();
-
-            int base = isMale ? (int)(weight * 35) : (int)(weight * 31);
-            int activityBonus = activityIndex * 300;
-            
-            dailyGoal = base + activityBonus;
-            prefs.edit().putInt("daily_goal", dailyGoal).apply();
-            updateGoalText();
-        });
-        builder.setNegativeButton("Отмена", null);
-        builder.show();
+        builder.setView(view)
+            .setPositiveButton("Рассчитать", (dialog, which) -> {
+                String weightStr = etWeight.getText().toString();
+                if (weightStr.isEmpty()) return;
+                float weight = Float.parseFloat(weightStr);
+                int base = rbMale.isChecked() ? (int)(weight * 35) : (int)(weight * 31);
+                dailyGoal = base + (spinnerActivity.getSelectedItemPosition() * 300);
+                prefs.edit().putInt("daily_goal", dailyGoal).apply();
+                updateGoalUI();
+            })
+            .setNegativeButton("Отмена", null)
+            .show();
     }
 }
