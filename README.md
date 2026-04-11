@@ -1,25 +1,39 @@
-<img width="412" height="929" alt="image" src="https://github.com/user-attachments/assets/de0d229d-a3c2-44bb-8988-2ef8445dde75" />
+<img width="413" height="931" alt="image" src="https://github.com/user-attachments/assets/82443e36-fe07-4435-8717-0dc45f2812d6" />
 
 
-• MainActivity.java — основная логика: обработка нажатий на карточки объемов (125/250/500 мл), расчет прогресса и управление состоянием UI.
 
-• activity_main.xml — верстка главного экрана: карточка прогресса (header_card), кнопки быстрого добавления с эмодзи и список истории.
+# 💧 WaterApp
 
-• colors.xml — конфигурация фирменной палитры приложения (pink_primary, pink_light, pink_bg).
+Android приложение для отслеживания потребления воды.
 
-• themes.xml — настройка стилей Material 3, скруглений карточек и цветовых акцентов.
+## 📁 Файлы
 
-• bottom_nav_menu.xml — описание структуры нижней навигации приложения.
+- **MainActivity.java** — логика карточек объемов (125/250/500 мл), расчет прогресса
+- **activity_main.xml** — верстка с карточкой прогресса и историей
+- **colors.xml** — палитра (pink_primary, pink_light, pink_bg)
+- **themes.xml** — Material 3, стили карточек
+- **bottom_nav_menu.xml** — нижняя навигация
 
-Установка и запуск
+## 🚀 Запуск
 
-1.Клонируйте репозиторий: git clone https://github.com/vash-login/WaterApp.git
+```bash
+git clone https://github.com/vash-login/WaterApp.git
+```
 
-2.Откройте проект в Android Studio:
-Выберите File > Open и укажите папку WaterApp.
+1. Откройте в Android Studio
+2. Sync Project with Gradle Files
+3. Run
 
-3.Синхронизируйте Gradle:
-Нажмите Sync Project with Gradle Files (загрузятся Material 3, Room, WorkManager).
+## 📚 Технологии
 
-4.Запустите приложение:
-Выберите эмулятор или реальное устройство и нажмите Run.
+- Java
+- Material 3
+- Room
+- WorkManager
+- Gradle
+
+## ✅ Требования
+
+- Android SDK 21+
+- Android Studio
+- JDK 11+
