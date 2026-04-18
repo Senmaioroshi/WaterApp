@@ -1,5 +1,4 @@
-<img width="413" height="931" alt="image" src="https://github.com/user-attachments/assets/82443e36-fe07-4435-8717-0dc45f2812d6" />
-
+<img width="412" height="930" alt="image" src="https://github.com/user-attachments/assets/480fdc7c-774f-4fed-a3e9-36fac6644642" />
 
 
 # 💧 WaterApp
